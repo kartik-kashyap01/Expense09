@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Expense review | HCL 09</title>
+<style>
+body{background:#edf2f6;color:#162e49;font:16px system-ui;margin:4% auto;width:min(94%,1050px)}
+article,section{background:white;border-radius:16px;padding:20px;margin:12px 0}
+section{display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+b{display:block;font-size:26px}select,button{padding:9px;border:1px solid #acc;border-radius:8px;background:white;cursor:pointer}
+td,th{padding:8px;text-align:left;border-bottom:1px solid #dde7eb}table{width:100%}
+#pie{height:180px;width:180px;border-radius:50%}small{color:#176963;font-weight:bold}
+article{overflow:auto}h1{margin:5px 0}#legend{max-width:450px}button{margin:3px}
+</style>
+<small>HCL TRAINING &nbsp; / &nbsp; 09 &nbsp; / &nbsp; SIMULATED DATA</small>
+<h1>Where did the money go?</h1>January – June 2026 · Indian rupees
+<section>Month <select id="period"></select> Category <select id="cat"></select>
+<button id="reset">Reset</button></section>
+<section id="cards"></section>
+<article><strong>Monthly spending · all categories</strong> &nbsp; Dashed line = ₹9,000
+<div id="trend"></div>Choose a point to inspect that month. Red indicates a breach.</article>
+<section><div id="pie"></div><div><strong>Net share by category · selected period</strong>
+<div id="legend"></div>Choose a category to see its transactions.</div></section>
+<article><h3 id="detail"></h3><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>INR</th></tr></thead><tbody id="rows"></tbody></table></article>
+<script>
+const data=[[1, "2026-01-01", "Hostel", 4500, "Housing", "2026-01-01"], [2, "2026-01-06", "Canteen", 1650, "Food", "2026-01-01"], [3, "2026-01-10", "Metro", 1050, "Travel", "2026-01-01"], [4, "2026-01-15", "Mobile", 500, "Utilities", "2026-01-01"], [5, "2026-01-21", "Books", 350, "Education", "2026-01-01"], [6, "2026-01-31", "Cinema", 200, "Leisure", "2026-01-01"], [7, "2026-02-01", "Hostel", 4500, "Housing", "2026-02-01"], [8, "2026-02-06", "Canteen", 1800, "Food", "2026-02-01"], [9, "2026-02-10", "Metro", 950, "Travel", "2026-02-01"], [10, "2026-02-15", "Mobile", 400, "Utilities", "2026-02-01"], [11, "2026-02-21", "Books", 950, "Education", "2026-02-01"], [12, "2026-02-28", "Cinema", 500, "Leisure", "2026-02-01"], [13, "2026-02-28", "Books refund", -200, "Education", "2026-02-01"], [14, "2026-03-01", "Hostel", 4500, "Housing", "2026-03-01"], [15, "2026-03-06", "Canteen", 1750, "Food", "2026-03-01"], [16, "2026-03-10", "Metro", 1100, "Travel", "2026-03-01"], [17, "2026-03-15", "Mobile", 600, "Utilities", "2026-03-01"], [18, "2026-03-21", "Books", 1400, "Education", "2026-03-01"], [19, "2026-03-31", "Cinema", 350, "Leisure", "2026-03-01"], [20, "2026-03-31", "Books refund", -300, "Education", "2026-03-01"], [21, "2026-04-01", "Hostel", 4500, "Housing", "2026-04-01"], [22, "2026-04-06", "Canteen", 1600, "Food", "2026-04-01"], [23, "2026-04-10", "Metro", 900, "Travel", "2026-04-01"], [24, "2026-04-15", "Mobile", 450, "Utilities", "2026-04-01"], [25, "2026-04-21", "Books", 300, "Education", "2026-04-01"], [26, "2026-04-30", "Cinema", 250, "Leisure", "2026-04-01"], [27, "2026-05-01", "Hostel", 4500, "Housing", "2026-05-01"], [28, "2026-05-06", "Canteen", 1900, "Food", "2026-05-01"], [29, "2026-05-10", "Metro", 1250, "Travel", "2026-05-01"], [30, "2026-05-15", "Mobile", 500, "Utilities", "2026-05-01"], [31, "2026-05-21", "Books", 1600, "Education", "2026-05-01"], [32, "2026-05-31", "Cinema", 450, "Leisure", "2026-05-01"], [33, "2026-05-31", "Books refund", -400, "Education", "2026-05-01"], [34, "2026-06-01", "Hostel", 4500, "Housing", "2026-06-01"], [35, "2026-06-06", "Canteen", 1700, "Food", "2026-06-01"], [36, "2026-06-10", "Metro", 1000, "Travel", "2026-06-01"], [37, "2026-06-15", "Mobile", 550, "Utilities", "2026-06-01"], [38, "2026-06-21", "Books", 500, "Education", "2026-06-01"], [39, "2026-06-30", "UPI 872", 750, "Uncategorised", "2026-06-01"]], months=[["2026-01-01", 9000], ["2026-02-01", 9000], ["2026-03-01", 9000], ["2026-04-01", 9000], ["2026-05-01", 9000], ["2026-06-01", 9000]], $=id=>document.getElementById(id),
+money=n=>'₹'+n.toLocaleString('en-IN'), sum=a=>a.reduce((s,x)=>s+x[3],0),
+names=['Jan','Feb','Mar','Apr','May','Jun'],colors=['#213e65','#118578','#e5ad41','#a976bb','#d76047','#5894c8','#697681'];
+const p=$('period'),c=$('cat'), cats=[...new Set(data.map(x=>x[4]))];
+p.add(new Option('All months','')); months.forEach((m,i)=>p.add(new Option(names[i],m[0])));
+c.add(new Option('All categories',''));cats.forEach(k=>c.add(new Option(k,k)));
+function draw(){
+let a=data.filter(x=>!p.value||x[5]==p.value),t=sum(a),b=p.value?9000:54000,
+r=a.filter(x=>!c.value||x[4]==c.value);
+$('cards').innerHTML=[['Net spend',t],['Budget',b],['Remaining',b-t],['Refunds',-sum(a.filter(x=>x[3]<0))]].map(([k,v])=>'<div>'+k+'<b>'+money(v)+'</b></div>').join('')+'<b>'+(t>b?'Over budget':t==b?'At limit':'Within budget')+'</b>';
+let pts=months.map(([m],i)=>[75+145*i,sum(data.filter(x=>x[5]==m))]);
+let y=v=>166-(v-7600)*.055;
+$('trend').innerHTML='<svg viewBox="0 0 880 205" width="100%"><path d="M0 89H880" stroke="#967035" stroke-dasharray="6 5"/><polyline fill="none" stroke="#254469" stroke-width="3" points="'+pts.map(([x,v])=>x+','+y(v)).join(' ')+'"/>'+pts.map(([x,v],i)=>'<g style="cursor:pointer" onclick="pick('+i+')"><circle cx="'+x+'" cy="'+y(v)+'" r="'+(p.selectedIndex==i+1?11:7)+'" fill="'+(v>9000?'#ce4233':'#118578')+'"/><text text-anchor="middle" x="'+x+'" y="'+(y(v)-17)+'">'+money(v)+'</text><text text-anchor="middle" x="'+x+'" y="187">'+names[i]+'</text></g>').join('')+'</svg>';
+let pos=0,stops=[]; $('legend').innerHTML='';
+cats.forEach((k,i)=>{let v=sum(a.filter(x=>x[4]==k));if(!v)return;
+let end=pos+100*v/t;stops.push(colors[i]+' '+pos+'% '+end+'%');pos=end;
+let button=document.createElement('button');button.style.borderLeft='7px solid '+colors[i];
+button.textContent=k+' '+money(v)+' · '+(100*v/t).toFixed(1)+'%';
+button.onclick=()=>{c.value=k;draw()};$('legend').append(button)});
+$('pie').style.background='conic-gradient('+stops.join(',')+')';
+$('detail').textContent=(c.value||'All categories')+' · '+r.length+' entries · '+money(sum(r));
+$('rows').innerHTML=r.map(x=>'<tr>'+[x[1],x[2],x[4],money(x[3])].map(z=>'<td>'+z+'</td>').join('')+'</tr>').join('');
+}
+function pick(i){p.selectedIndex=i+1;draw()}
+p.onchange=c.onchange=draw;$('reset').onclick=()=>{p.value=c.value='';draw()};draw();
+</script>
